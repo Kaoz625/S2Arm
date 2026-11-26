@@ -195,7 +195,9 @@ def build(a):
             os.replace(app, keep)
             print(f"🟢 单款游戏 App（只出 .app）{keep}：游戏 {gid}，包名 {bundle_id}，主屏名 {plain!r}；包里资源包 {len(ota['files'])} 个文件 {ota['total']} 字节（克隆 {nc} 个）")
             return dict(app=str(keep), bundle_id=bundle_id, display_name=plain, localized=loc, title_id=gid)
-        app_bundle.write_ipa(app, out, zip64=True)
+        # blz 0.6.10: upstream write_ipa is zip32-only (_Zip32Writer) - a bundled pack (6-30 GB) needs zip64, so Info-ZIP stores it (zip64 when needed)
+        pl = work / "Payload"; pl.mkdir(); os.replace(app, pl / "S2Arm.app"); app = pl / "S2Arm.app"
+        subprocess.run(["zip", "-0", "-qry", "-X", str(out.resolve()), "Payload"], cwd=work, check=True)
         got = verify_ipa(out, gid, ota)
         if a.keep_app:
             keep = Path(a.keep_app).expanduser()

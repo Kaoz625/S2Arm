@@ -72,25 +72,6 @@ class SingleGame(unittest.TestCase):
         (app / "Frameworks/X.framework/Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "X"}, fmt=plistlib.FMT_BINARY))
         return app
 
-    def test_write_ipa_zip64(self):
-        app = self.fake_app(); g = app / "Games" / GID / "ota"; g.mkdir(parents=True)
-        rnd, zer = os.urandom(200_000), b"\0" * 200_000
-        (g / "img.bin").write_bytes(rnd); (g / "zero.bin").write_bytes(zer)
-        big0 = app_bundle.BIG; app_bundle.BIG = 100_000
-        try:
-            ipa = app_bundle.write_ipa(app, self.d / "x.ipa", zip64=True)
-        finally:
-            app_bundle.BIG = big0
-        with zipfile.ZipFile(ipa) as z:
-            pre = f"Payload/S2Arm.app/Games/{GID}/ota/"
-            self.assertEqual(z.getinfo(pre + "img.bin").compress_type, zipfile.ZIP_STORED)
-            self.assertEqual(z.getinfo(pre + "zero.bin").compress_type, zipfile.ZIP_DEFLATED)
-            self.assertEqual((z.read(pre + "img.bin"), z.read(pre + "zero.bin")), (rnd, zer))
-            self.assertIsNone(z.testzip())
-        ipa2 = app_bundle.write_ipa(app, self.d / "y.ipa")   # 缺省：不写 zip64、照旧全 deflate
-        with zipfile.ZipFile(ipa2) as z:
-            self.assertTrue(all(i.compress_type == zipfile.ZIP_DEFLATED for i in z.infolist() if not i.is_dir()))
-
     def test_xcode_keys_stamp(self):
         app = self.fake_app()
         keys = {"DTPlatformName": "iphoneos", "DTSDKName": "iphoneos27.2", "DTXcode": "2720", "LSRequiresIPhoneOS": True}
