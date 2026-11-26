@@ -169,7 +169,8 @@ def build(a):
     bundle_id = a.bundle_id or f"io.s2arm.games.{gid.lower()}"
     plain, loc = names_for(kit, a.display_name)
     icon = Path(a.icon) if a.icon else kit / "icon.jpg"
-    m = re.search(r"^HOST_ABI = (\d+)", (REPO / "pack/jobs/host_update.py").read_text(encoding="utf-8"), re.M)   # 宿主读产物约定号（同启动器出容器时给的）
+    m = re.search(r"^HOST_ABI = (\d+)", (REPO / "pack/jobs/host_update.py").read_text(encoding="utf-8"), re.M) \
+        or re.search(r"^#define S2A_HOST_ABI (\d+)$", (REPO / "runtime/include/s2a_host_abi.h").read_text(encoding="utf-8"), re.M)   # 宿主读产物约定号（0.6.x：host_update 从 s2a_host_abi.h 读）
     if not m:
         raise Fail("pack/jobs/host_update.py 里找不到 HOST_ABI")
     HOST_ABI = int(m[1])
