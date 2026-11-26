@@ -69,6 +69,9 @@ class LocalDev:
         self.puts = []   # [(设备侧相对资源包的路径, 本地文件)]，按 put 的先后
         self.clear_applied = False
 
+    def ls(self, rel):   # blz 0.6.10: push_pack send_zst asks what is already on the device; an export starts empty
+        return []
+
     def _rel(self, rel):
         pre = push.rp(self) + "/"
         if not rel.startswith(pre):
@@ -109,6 +112,7 @@ class LocalDev:
 
 
 def export(pack, out, title_id, say=print):
+    os.environ.setdefault("S2A_PUSH_ZSTD", "0")   # blz 0.6.10: v0.5.0 zstd chunk transfer = .incoming/*.zst, which the OTA / bundled-pack placement (ota_place.m: .incoming only .tar) does not carry -> plain images
     pack, out = Path(pack), Path(out)
     if not TID.fullmatch(title_id or ""):
         raise push.Fail(f"游戏号要 16 位十六进制：{title_id}")
